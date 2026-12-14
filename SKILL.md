@@ -17,6 +17,6 @@ description: 开发、排障、运行、大模型流水线与工程文档整理�
 
 - 改代码、测试与部署：[coding.md](references/coding.md)
 - 大模型调用、提示词、数据/评测流水线：[llm-pipeline.md](references/llm-pipeline.md)
-- 委托、独立复核与长任务恢复：[agentteams.md](references/agentteams.md)
+- 委托、独立复核与长任务恢复：[orchestration.md](references/orchestration.md)
 - 文件结构、迭代留痕、回溯与自进化：[layout.md](references/layout.md)
 - 授权、费用、凭据与 Git 边界：[safety.md](references/safety.md)
