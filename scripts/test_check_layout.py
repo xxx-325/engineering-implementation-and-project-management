@@ -95,8 +95,17 @@ class LayoutTests(unittest.TestCase):
     def test_secret_permissions(self):
         secret = self.write(".env")
         secret.chmod(0o644)
+        template = self.write("API_KEYS.template.env")
+        template.chmod(0o644)
+        example = self.write("demo.example.env")
+        example.chmod(0o644)
         checker.check_secrets(self.root)
-        self.assertEqual(len(self.errors()), 1)
+        self.assertEqual([(f[0], f[1]) for f in checker.findings], [("ERROR", ".env")])
+
+    def test_skill_byte_cap_catches_dense_lines(self):
+        self.write(".dsh/skills/demo/SKILL.md", "a" * (checker.SKILL_BYTES_CAP + 10) + "\n")
+        checker.check_skill_size(self.root)
+        self.assertTrue(any("字节超过" in f[2] for f in checker.findings))
 
     def test_cli_leaves_historical_runs_alone(self):
         self.write("src/main.py")

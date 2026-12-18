@@ -1,5 +1,5 @@
 # AGENTS.md
 
-开工前加载全局 skill `engineering-implementation-and-project-management`（`~/.agents/skills/`），按它执行；项目只引用，不复制 skill。
+开工前加载全局 skill `engineering-implementation-and-project-management`（`~/.agents/skills/`），项目只引用不复制。
 
-先读现状入口（`docs/plans/STATUS.md`）与当前有效计划，再按需回溯决策账本（`docs/memory/project/decisions.md`）与触发式热记忆（`docs/memory/<scope>/MEMORY.md`）。约束变化须写明来源、适用范围及替代对象，阶段收口同步沉淀可复用经验与流程摩擦，其余沿用项目现有结构。
+先读现状入口（`docs/plans/STATUS.md`）、现行计划索引（`docs/plans/INDEX.md`）与决策账本（如 `docs/plans/DECISIONS.md`）。约束变化须写明来源、适用范围及替代对象，里程碑收口同步归档并核对文档链接，其余沿用项目现有结构。

@@ -169,11 +169,32 @@ def check_links_and_paths(root):
 
 
 DOC_SIZE_WARN = 100_000
+ACTIVE_DOC_LINE_CAPS = {
+    "docs/NORTH_STAR.md": 30,
+    "docs/plans/STATUS.md": 80,
+    "docs/plans/INDEX.md": 60,
+}
 
-# skill 自身的维护上限：SKILL.md 是每次装载的固定成本，reference 是按需读的全量。
+def check_active_doc_caps(root):
+    """活跃入口行数水位线：防无限膨胀，超限时提示无损冷热分层归档（只重塑不删信息）。"""
+    for rel, cap in ACTIVE_DOC_LINE_CAPS.items():
+        path = root / rel
+        if not path.is_file():
+            continue
+        lines = sum(1 for l in path.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip())
+        if lines > cap:
+            report(
+                "WARN",
+                rel,
+                f"活跃入口 {lines} 行超过建议上限 {cap}，请无损冷热分层将旧史迁入 archive/（只重塑不删信息）",
+            )
+
+# skill 自身的维护上限：SKILL.md 是每次装载的固定成本，reference 是按需读的全量（同时限行数与字节，防单行塞长段）。
 SKILL_ROOT = ".dsh/skills"
 SKILL_CAP = 50
+SKILL_BYTES_CAP = 2600
 REFERENCE_CAP = 100
+REFERENCE_BYTES_CAP = 7000
 
 MEMORY_ROOT = "docs/memory"
 # 只有热记忆有上限；usage/review 是迭代证据，不受限。
@@ -250,23 +271,38 @@ def check_skill_size(root):
     for skill in sorted(skills):
         main_file = skill / "SKILL.md"
         if main_file.is_file():
-            lines = sum(1 for l in main_file.read_text(encoding="utf-8").splitlines() if l.strip())
+            raw = main_file.read_text(encoding="utf-8")
+            lines = sum(1 for l in raw.splitlines() if l.strip())
+            nbytes = len(raw.encode("utf-8"))
             if lines > SKILL_CAP:
                 report("WARN", show(main_file), f"{lines} 行超过 {SKILL_CAP}：它是每次装载的成本，先合并条目")
+            if nbytes > SKILL_BYTES_CAP:
+                report("WARN", show(main_file), f"{nbytes} 字节超过 {SKILL_BYTES_CAP}：它是每次装载的成本，避免把多条塞成巨长单行")
         refs = skill / "references"
         if refs.is_dir():
             for ref in sorted(refs.glob("*.md")):
-                lines = sum(1 for l in ref.read_text(encoding="utf-8").splitlines() if l.strip())
+                raw = ref.read_text(encoding="utf-8")
+                lines = sum(1 for l in raw.splitlines() if l.strip())
+                nbytes = len(raw.encode("utf-8"))
                 if lines > REFERENCE_CAP:
                     report("WARN", show(ref), f"{lines} 行超过 {REFERENCE_CAP}：按需读也是全读，先合并同类规则")
+                if nbytes > REFERENCE_BYTES_CAP:
+                    report("WARN", show(ref), f"{nbytes} 字节超过 {REFERENCE_BYTES_CAP}：按需读也是全读，先精简冗余")
 
 
 DECISIONS_FILE = "docs/memory/project/decisions.md"
+NATIVE_DECISIONS_FILE = "docs/plans/DECISIONS.md"
 DECISIONS_SIZE_WARN = 100_000
 
 
 def check_decisions(root):
-    """决策日志是 append-only 记录，不是计划：不写状态，只校验编号与体积。"""
+    """决策日志是 append-only 记录，不是计划：不写状态，只校验编号与体积；兼容项目既有 DECISIONS.md。"""
+    native = root / NATIVE_DECISIONS_FILE
+    if native.is_file():
+        size = native.stat().st_size
+        if size > DECISIONS_SIZE_WARN:
+            report("WARN", NATIVE_DECISIONS_FILE,
+                   f"{size // 1024}K 过大，按阶段切分归档（保留原编号与引用）")
     path = root / DECISIONS_FILE
     if not path.is_file():
         return
@@ -310,8 +346,13 @@ def check_workflow_log(root):
             continue
 
 
+ENV_TEMPLATE_RE = re.compile(r"(^|\.)(template|example|sample)(\.env)?$|\.env\.(template|example|sample)$", re.I)
+
+
 def check_secrets(root):
     for path in sorted({root / ".env", *root.glob("*.env")}):
+        if ENV_TEMPLATE_RE.search(path.name):
+            continue
         if path.is_file() and stat.S_IMODE(path.stat().st_mode) & 0o077:
             report("ERROR", path.relative_to(root), "密钥文件权限应为 600")
 
@@ -329,6 +370,7 @@ def main():
         check_allow(root, allow)
     check_plans(root, args.workspace_layout)
     check_sizes(root)
+    check_active_doc_caps(root)
     check_skill_size(root)
     check_memory(root)
     check_decisions(root)
